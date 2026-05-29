@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GitHub Profile Finder</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 30px 20px;
+      animation: fadeInDown 0.8s ease;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: #a0a0c0;
+      font-size: 1.1rem;
+    }
+
+    /* Search Section */
+    .search-box {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.8s ease;
+    }
+
+    .search-box input {
+      padding: 14px 24px;
+      font-size: 1rem;
+      border: 2px solid #3a3a6a;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      width: 300px;
+      max-width: 100%;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: #00d4ff;
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+    }
+
+    .search-box input::placeholder {
+      color: #888;
+    }
+
+    .search-box button {
+      padding: 14px 32px;
+      font-size: 1rem;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      border: none;
+      border-radius: 50px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .search-box button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 212, 255, 0.4);
+    }
+
+    .search-box button:active {
+      transform: translateY(0);
+    }
+
+    .search-box button.loading {
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    /* Error Message */
+    .error-msg {
+      text-align: center;
+      color: #ff6b6b;
+      padding: 15px;
+      margin: 10px 0;
+      background: rgba(255, 107, 107, 0.1);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 107, 107, 0.3);
+      display: none;
+      animation: shake 0.5s ease;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 25px;
+      margin-top: 30px;
+      padding: 0 10px;
+    }
+
+    /* Card Styles */
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 25px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      animation: cardPop 0.5s ease forwards;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      border-color: rgba(0, 212, 255, 0.5);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Profile Card Special */
+    .profile-card {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+    }
+
+    .avatar {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 4px solid #00d4ff;
+      margin-bottom: 20px;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .avatar:hover {
+      transform: scale(1.05) rotate(2deg);
+    }
+
+    .profile-name {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin: 10px 0;
+      color: #fff;
+    }
+
+    .profile-login {
+      color: #00d4ff;
+      font-size: 1.2rem;
+      margin-bottom: 15px;
+    }
+
+    .profile-bio {
+      color: #ccc;
+      line-height: 1.6;
+      margin: 15px 0;
+      max-width: 600px;
+    }
+
+    .profile-link {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 10px 25px;
+      background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 30px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .profile-link:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0, 212, 255, 0.4);
+    }
+
+    /* Info Cards */
+    .info-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .info-item:hover {
+      background: rgba(0, 212, 255, 0.15);
+      transform: translateX(5px);
+    }
+
+    .info-label {
+      color: #aaa;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-value {
+      font-weight: 600;
+      color: #fff;
+      text-align: right;
+      max-width: 60%;
+      word-break: break-word;
+    }
+
+    .info-value a {
+      color: #00d4ff;
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    .info-value a:hover {
+      color: #7b2cbf;
+      text-decoration: underline;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      padding: 20px;
+      background: rgba(0, 212, 255, 0.1);
+      border-radius: 15px;
+      margin-top: 15px;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #00d4ff;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #aaa;
+      margin-top: 5px;
+    }
+
+    /* Icons */
+    .icon {
+      width: 18px;
+      height: 18px;
+      opacity: 0.8;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #00d4ff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 30px auto;
+    }
+
+    .spinner.show {
+      display: block;
+    }
+
+    /* Animations */
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes cardPop {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      header h1 {
+        font-size: 2rem;
+      }
+      
+      .search-box input {
+        width: 100%;
+        max-width: 350px;
+      }
+      
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .stats-row {
+        flex-direction: column;
+        gap: 15px;
+      }
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 30px;
+      color: #666;
+      font-size: 0.9rem;
+      margin-top: 40px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    footer a {
+      color: #00d4ff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 GitHub Profile Finder</h1>
+      <p>Username kiriting va GitHub ma'lumotlarini chiroyli cardlarda ko'ring!</p>
+    </header>
+
+    <div class="search-box">
+      <input type="text" id="usernameInput" placeholder="GitHub username..." autocomplete="off">
+      <button id="searchBtn">
+        <span>Qidirish</span>
+      </button>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="spinner" id="spinner"></div>
+    <div class="cards-grid" id="cardsContainer"></div>
+
+    <footer>
+      <p>GitHub API orqali ishlaydi • <a href="https://github.com" target="_blank">github.com</a></p>
+    </footer>
+  </div>
+
+  <script>
+    // DOM Elements
+    const usernameInput = document.getElementById('usernameInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const errorMsg = document.getElementById('errorMsg');
+    const spinner = document.getElementById('spinner');
+    const cardsContainer = document.getElementById('cardsContainer');
+
+    // Icons SVG
+    const icons = {
+      location: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>',
+      company: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"></path><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"></path></svg>',
+      blog: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>',
+      email: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>',
+      calendar: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+      users: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+      repo: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>',
+      id: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>',
+      type: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></svg>',
+      link: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>'
+    };
+
+    // Format date
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('uz-UZ', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    // Format number with K/M suffix
+    function formatNumber(num) {
+      if (num >= 1000000) {
+        return (num / 1000000).toFixed(1) + 'M';
+      } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + 'K';
+      }
+      return num.toString();
+    }
+
+    // Create info card item
+    function createInfoItem(label, value, icon = '', isLink = false, linkUrl = '') {
+      const item = document.createElement('div');
+      item.className = 'info-item';
+      
+      let displayValue = value;
+      if (value === null || value === '' || value === undefined) {
+        displayValue = '<span style="color:#666">—</span>';
+      } else if (isLink) {
+        displayValue = `<a href="${linkUrl}" target="_blank">${value}</a>`;
+      }
+
+      item.innerHTML = `
+        <span class="info-label">${icon}${label}</span>
+        <span class="info-value">${displayValue}</span>
+      `;
+      return item;
+    }
+
+    // Create profile card
+    function createProfileCard(user) {
+      const card = document.createElement('div');
+      card.className = 'card profile-card';
+      
+      card.innerHTML = `
+        <img src="${user.avatar_url}" alt="${user.login}" class="avatar">
+        <h2 class="profile-name">${user.name || user.login}</h2>
+        <div class="profile-login">@${user.login}</div>
+        <p class="profile-bio">${user.bio || 'Bio ma\'lumot mavjud emas'}</p>
+        <a href="${user.html_url}" target="_blank" class="profile-link">
+          ${icons.link} GitHub Profili
+        </a>
+        <div class="stats-row">
+          <div class="stat-item">
+            <div class="stat-number">${formatNumber(user.public_repos)}</div>
+            <div class="stat-label">Repo</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">${formatNumber(user.followers)}</div>
+            <div class="stat-label">Followers</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">${formatNumber(user.following)}</div>
+            <div class="stat-label">Following</div>
+          </div>
+        </div>
+      `;
+      
+      return card;
+    }
+
+    // Create info cards grid
+    function createInfoCards(user) {
+      const cards = [];
+      
+      // Personal Info Card
+      const personalCard = document.createElement('div');
+      personalCard.className = 'card info-card';
+      personalCard.innerHTML = '<h3 style="margin-bottom:15px;color:#00d4ff">👤 Shaxsiy Ma\'lumotlar</h3>';
+      
+      const personalItems = [
+        { label: 'ID', value: user.id, icon: icons.id },
+        { label: 'Login', value: user.login },
+        { label: 'Turi', value: user.type, icon: icons.type },
+        { label: 'Admin', value: user.site_admin ? 'Ha ✓' : 'Yo\'q ✗' },
+        { label: 'Email', value: user.email, icon: icons.email, isLink: user.email ? `mailto:${user.email}` : null }
+      ];
+      
+      personalItems.forEach(item => {
+        personalCard.appendChild(createInfoItem(item.label, item.value, item.icon, item.isLink, item.isLink));
+      });
+      
+      cards.push(personalCard);
+      
+      // Location & Work Card
+      const workCard = document.createElement('div');
+      workCard.className = 'card info-card';
+      workCard.innerHTML = '<h3 style="margin-bottom:15px;color:#7b2cbf">🏢 Ish & Joylashuv</h3>';
+      
+      const workItems = [
+        { label: 'Joylashuv', value: user.location, icon: icons.location },
+        { label: 'Kompaniya', value: user.company, icon: icons.company },
+        { label: 'Blog', value: user.blog, icon: icons.blog, isLink: user.blog?.startsWith('http'), linkUrl: user.blog?.startsWith('http') ? user.blog : null },
+        { label: 'Twitter', value: user.twitter_username ? `@${user.twitter_username}` : null }
+      ];
+      
+      workItems.forEach(item => {
+        workCard.appendChild(createInfoItem(item.label, item.value, item.icon, item.isLink, item.linkUrl));
+      });
+      
+      cards.push(workCard);
+      
+      // Stats & Dates Card
+      const statsCard = document.createElement('div');
+      statsCard.className = 'card info-card';
+      statsCard.innerHTML = '<h3 style="margin-bottom:15px;color:#00d4ff">📊 Statistika & Vaqt</h3>';
+      
+      const statsItems = [
+        { label: 'Public Repo', value: formatNumber(user.public_repos), icon: icons.repo },
+        { label: 'Public Gists', value: user.public_gists },
+        { label: 'Followers', value: formatNumber(user.followers), icon: icons.users },
+        { label: 'Following', value: formatNumber(user.following), icon: icons.users },
+        { label: 'Ro\'yxatdan', value: formatDate(user.created_at), icon: icons.calendar },
+        { label: 'Yangilandi', value: formatDate(user.updated_at), icon: icons.calendar }
+      ];
+      
+      statsItems.forEach(item => {
+        statsCard.appendChild(createInfoItem(item.label, item.value, item.icon));
+      });
+      
+      cards.push(statsCard);
+      
+      // API Links Card
+      const linksCard = document.createElement('div');
+      linksCard.className = 'card info-card';
+      linksCard.innerHTML = '<h3 style="margin-bottom:15px;color:#aaa">🔗 API Havolalar</h3>';
+      
+      const linkItems = [
+        { label: 'API URL', value: 'api.github.com...', isLink: true, linkUrl: user.url },
+        { label: 'HTML URL', value: 'github.com...', isLink: true, linkUrl: user.html_url },
+        { label: 'Repos', value: 'Ko\'rish', isLink: true, linkUrl: user.repos_url.replace('{/owner}{/repo}', '') },
+        { label: 'Followers', value: 'Ko\'rish', isLink: true, linkUrl: user.followers_url }
+      ];
+      
+      linkItems.forEach(item => {
+        linksCard.appendChild(createInfoItem(item.label, item.value, '', item.isLink, item.linkUrl));
+      });
+      
+      cards.push(linksCard);
+      
+      return cards;
+    }
+
+    // Show error message
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorMsg.classList.add('show');
+      setTimeout(() => errorMsg.classList.remove('show'), 5000);
+    }
+
+    // Fetch user data
+    async function fetchUserData(username) {
+      if (!username.trim()) {
+        showError('Iltimos, username kiriting!');
+        return;
+      }
+
+      // UI State: Loading
+      searchBtn.classList.add('loading');
+      searchBtn.querySelector('span').textContent = 'Yuklanmoqda...';
+      spinner.classList.add('show');
+      cardsContainer.innerHTML = '';
+      errorMsg.classList.remove('show');
+
+      try {
+        const response = await fetch(`https://api.github.com/users/${username.trim()}`);
+        
+        if (!response.ok) {
+          if (response.status === 404) {
+            throw new Error('❌ User topilmadi! Username ni tekshiring.');
+          } else if (response.status === 403) {
+            throw new Error('⚠️ API limitiga yetdingiz. Bir oz kuting.');
+          }
+          throw new Error(`Xatolik: ${response.status}`);
+        }
+
+        const user = await response.json();
+        
+        // Create and display cards with animation delay
+        const profileCard = createProfileCard(user);
+        cardsContainer.appendChild(profileCard);
+        
+        // Animate profile card
+        setTimeout(() => profileCard.classList.add('visible'), 100);
+        
+        // Create info cards
+        const infoCards = createInfoCards(user);
+        infoCards.forEach((card, index) => {
+          setTimeout(() => {
+            cardsContainer.appendChild(card);
+            setTimeout(() => card.classList.add('visible'), 50);
+          }, 300 + (index * 150));
+        });
+
+      } catch (error) {
+        console.error('Error:', error);
+        showError(error.message || 'Ma\'lumotlarni olishda xatolik yuz berdi');
+      } finally {
+        // Reset UI State
+        searchBtn.classList.remove('loading');
+        searchBtn.querySelector('span').textContent = 'Qidirish';
+        spinner.classList.remove('show');
+      }
+    }
+
+    // Event Listeners
+    searchBtn.addEventListener('click', () => {
+      fetchUserData(usernameInput.value);
+    });
+
+    usernameInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        fetchUserData(usernameInput.value);
+      }
+    });
+
+    // Auto-focus input on load
+    window.addEventListener('load', () => {
+      usernameInput.focus();
+      
+      // Demo: Load default user after 1 second (optional)
+      // setTimeout(() => fetchUserData('ulugbekovaslbek13'), 1000);
+    });
+
+    // Add smooth scroll behavior
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelector(this.getAttribute('href'))?.scrollIntoView({
+          behavior: 'smooth'
+        });
+      });
+    });
+  </script>
+</body>
+</html>
